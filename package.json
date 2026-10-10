@@ -1,7 +1,7 @@
 {
   "name": "dsh-favorites-digest",
   "description": "DeepSeek Harness plugin: /favorites exports your own Douyin and Xiaohongshu web collections to Markdown using a logged-in browser session",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": {
     "access": "public"
   },
@@ -50,7 +50,7 @@
     }
   },
   "dependencies": {
-    "playwright": "^1.48.0"
+    "playwright": "^1.64.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.0.2",

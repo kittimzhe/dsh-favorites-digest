@@ -8,3 +8,6 @@ __pycache__/
 .env
 data/profile/
 dsh-favorites/
+
+# e2e scratch: drivers, browser profiles, test outputs
+e2e/

@@ -1,19 +1,11 @@
 import type { Page } from 'playwright'
 import { dumpJsonFromPage, NetworkBag, scrollUntilStable } from '../browser.ts'
 import { ingestXiaohongshu } from '../ingest.ts'
+import { isLoggedInXiaohongshu, XHS_LOGIN_ERROR } from '../login-state.ts'
 import { emptyItem, utcNow, type CollectionResult, type FavoriteItem } from '../models.ts'
 
 export const XHS_HOME = 'https://www.xiaohongshu.com/'
 export const XHS_EXPLORE = 'https://www.xiaohongshu.com/explore'
-
-export async function looksLoggedInXiaohongshu(page: Page): Promise<boolean> {
-  return page.evaluate(() => {
-    const text = document.body ? document.body.innerText : ''
-    if (text.includes('扫码登录') && text.includes('验证码登录')) return false
-    const cookie = document.cookie || ''
-    return cookie.includes('web_session') || cookie.includes('a1=') || cookie.includes('webId')
-  })
-}
 
 async function openFavoritesTab(page: Page): Promise<boolean> {
   return page.evaluate(() => {
@@ -71,8 +63,11 @@ export async function collectXiaohongshu(page: Page, options: { limit?: number }
     throw error
   }
   await page.waitForTimeout(2000)
-  if (!(await looksLoggedInXiaohongshu(page))) {
-    warnings.push('小红书看起来还没登录。请先运行 /favorites login，在弹出的浏览器里扫码。')
+  // Strict gate: anonymous visitors also carry a 38-char placeholder
+  // web_session cookie, so cookie presence proves nothing. The UI probe is
+  // the only reliable signal; fail hard when it says logged out.
+  if (!(await isLoggedInXiaohongshu(page))) {
+    throw new Error(XHS_LOGIN_ERROR)
   }
 
   await gotoProfile(page)
@@ -89,7 +84,15 @@ export async function collectXiaohongshu(page: Page, options: { limit?: number }
     }
   }
 
-  if (!(await openFavoritesTab(page))) warnings.push('没有找到「收藏」标签，尝试继续从当前页滚动抓取。')
+  // Contamination guard: scrolling a non-favorites page exports the
+  // recommendation feed as "favorites" (seen in the wild on logged-out
+  // runs). Only proceed when we actually sit on a profile/favorites view.
+  if (!(await openFavoritesTab(page))) {
+    if (!page.url().includes('/user/profile/')) {
+      throw new Error('未能进入小红书收藏页（没有找到「收藏」标签，且当前不在个人主页）。已中止，以免把推荐流当作收藏导出。')
+    }
+    warnings.push('没有找到「收藏」标签，但已在个人主页，从当前页继续。')
+  }
   await page.waitForTimeout(1500)
   try {
     const notesTab = page.locator('text=笔记').first()

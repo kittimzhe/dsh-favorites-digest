@@ -71,6 +71,20 @@ If `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` is set, `/favorites run` appends an AI
 
 Site redesigns can break selectors. Captchas must be solved in the opened window.
 
+## Troubleshooting
+
+- **`collect` aborts with 未登录** — login detection uses hard signals (Douyin `sessionid` cookie; Xiaohongshu avatar-vs-`登录`-button probe). An abort means the session really is not logged in: re-run `/favorites login` and scan both QR codes; it only reports success after both platforms are confirmed.
+- **Xiaohongshu shows “IP 存在风险” (error 300012) during login** — XHS risk control can block QR login from automated browsers on some networks. Log in inside a Chrome you launched yourself, then attach:
+  ```sh
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+    --user-data-dir="$HOME/.dsh/favorites-digest/cdp" --remote-debugging-port=9222
+  # then: /favorites --cdp-url http://127.0.0.1:9222
+  ```
+  Chrome ≥136 refuses `--remote-debugging-port` on the default profile, so the dedicated `--user-data-dir` is required.
+- **CDP attach fails with “Browser context management is not supported”** — Chrome 154 removed the browser-level CDP calls older Playwright issued at attach time; requires `playwright` ≥ 1.64.
+- **Why hard-fail when not logged in?** Logged-out collection used to silently export the recommendation feed as your “favorites”. It now aborts instead of fabricating data.
+- **Running the TS sources with Node type stripping fails** (`parameter property is not supported in strip-only mode`) — expected; the sources target the bundler. Use `npm run bundle` output (`lib/`), which is what the published plugin runs.
+
 ## Development
 
 ```sh

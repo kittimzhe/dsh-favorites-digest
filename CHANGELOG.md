@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- **Fix false-positive login detection.** `/favorites login` used to report success within seconds because the Douyin probe trusted homepage strings (我/消息) and the Xiaohongshu probe trusted cookie names (`a1`/`webId`/`web_session`) that anonymous visitors also receive. Login state is now confirmed via hard signals: Douyin `sessionid`/`sessionid_ss` cookies, Xiaohongshu avatar-vs-`登录`-button UI probe.
+- **Fail loudly when not logged in.** `collect`/`run` used to return success and export the logged-out homepage recommendation feed as "favorites" (empty titles, bare IDs). They now abort with a clear error instead.
+- **Containment guard in the Xiaohongshu collector.** If the 收藏 tab cannot be opened and the page is not on the profile view, collection aborts rather than scrolling the recommendation feed.
+- **`playwright` ≥ 1.64** — Chrome 154 removed the browser-level CDP calls that older Playwright issued when attaching via `--cdp-url` ("Browser context management is not supported").
+- Docs: troubleshooting section (XHS risk-control error 300012 and the manual-Chrome + `--cdp-url` workaround, Chrome ≥136 default-profile CDP restriction, Node strip-mode note).
+
 ## 0.1.0
 
 - First Harness bundle: `/favorites` exports the operator's own Douyin / Xiaohongshu web collections to Markdown + JSON.

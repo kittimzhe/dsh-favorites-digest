@@ -71,6 +71,20 @@ dsh plugin --profile web add link:/绝对路径/dsh-favorites-digest
 
 站点改版可能导致选择器失效。验证码请在弹出窗口里手动过。
 
+## 排障
+
+- **`collect` 报「未登录」并中止** —— 登录检测用的是硬信号（抖音认 `sessionid` cookie；小红书看头像/「登录」按钮的 UI 状态）。报未登录就是真没登录：重跑 `/favorites login` 扫两个码，双平台确认后才算成功。
+- **小红书登录时报「IP 存在风险」（错误码 300012）** —— 小红书风控会拦截部分网络下自动化浏览器的扫码登录。改用自己启动的 Chrome 登录，再让插件挂载：
+  ```sh
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+    --user-data-dir="$HOME/.dsh/favorites-digest/cdp" --remote-debugging-port=9222
+  # 然后：/favorites --cdp-url http://127.0.0.1:9222
+  ```
+  Chrome ≥136 拒绝在默认用户目录开调试端口，所以必须给独立的 `--user-data-dir`。
+- **CDP 挂载报 “Browser context management is not supported”** —— Chrome 154 移除了旧版 Playwright 挂载时调用的 browser 级 CDP 方法；需要 `playwright` ≥ 1.64。
+- **为什么未登录直接失败？** 旧版在未登录时会静默把首页推荐流当成「你的收藏」导出。现在宁可中止，不造假数据。
+- **直接用 Node 类型剥离跑 TS 源码会失败**（`parameter property is not supported in strip-only mode`）—— 预期行为，源码面向打包器；请用 `npm run bundle` 的产物（`lib/`），发布插件跑的就是它。
+
 ## 开发
 
 ```sh

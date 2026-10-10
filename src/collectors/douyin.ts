@@ -1,21 +1,12 @@
 import type { Page } from 'playwright'
 import { dumpJsonFromPage, NetworkBag, scrollUntilStable } from '../browser.ts'
 import { ingestDouyin } from '../ingest.ts'
+import { DOUYIN_LOGIN_ERROR, isLoggedInDouyin } from '../login-state.ts'
 import { emptyItem, utcNow, type CollectionResult, type FavoriteItem } from '../models.ts'
 
 export const DOUYIN_HOME = 'https://www.douyin.com/'
 export const DOUYIN_FAVORITES = 'https://www.douyin.com/user/self?showTab=favorite_collection'
 export const DOUYIN_LIKES = 'https://www.douyin.com/user/self?showTab=like'
-
-export async function looksLoggedInDouyin(page: Page): Promise<boolean> {
-  if (page.url().includes('login')) return false
-  return page.evaluate(() => {
-    const text = document.body ? document.body.innerText : ''
-    const qr = text.includes('扫码登录') || text.includes('验证码登录')
-    const self = location.href.includes('/user/self') || !!document.querySelector('a[href*="/user/self"]')
-    return !qr && (self || text.includes('我') || text.includes('消息'))
-  })
-}
 
 async function domItems(page: Page): Promise<FavoriteItem[]> {
   const rows = await page.evaluate(() => {
@@ -51,8 +42,11 @@ export async function collectDouyin(
   bag.bind(page)
   await page.goto(DOUYIN_HOME, { waitUntil: 'domcontentloaded', timeout: 90_000 })
   await page.waitForTimeout(1500)
-  if (!(await looksLoggedInDouyin(page))) {
-    warnings.push('抖音看起来还没登录。请先运行 /favorites login，在弹出的浏览器里扫码。')
+  // Strict gate: the old DOM heuristic false-positived on the logged-out
+  // homepage (我/消息 strings), which let collection run without a session
+  // and silently export feed items as "favorites". Fail hard instead.
+  if (!(await isLoggedInDouyin(page.context()))) {
+    throw new Error(DOUYIN_LOGIN_ERROR)
   }
 
   const targets: Array<[string, string]> = [['收藏', DOUYIN_FAVORITES]]

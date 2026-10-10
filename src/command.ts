@@ -11,10 +11,11 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { CommandInvocation, CommandResult } from '@deepseek-ai/dsh-commands'
 import { openSession } from './browser.ts'
-import { looksLoggedInDouyin, DOUYIN_HOME } from './collectors/douyin.ts'
+import { DOUYIN_HOME } from './collectors/douyin.ts'
 import { createPlaywrightEngine, type CollectEngine } from './collectors/run.ts'
-import { looksLoggedInXiaohongshu, XHS_HOME } from './collectors/xiaohongshu.ts'
+import { XHS_HOME } from './collectors/xiaohongshu.ts'
 import { findLatestJson, writeArtifacts } from './export.ts'
+import { isLoggedInDouyin, isLoggedInXiaohongshu } from './login-state.ts'
 import { emptyItem, type CollectionResult, type FavoriteItem, type Platform } from './models.ts'
 import { maybeSummarize, type SummarizeConfig } from './summarize.ts'
 
@@ -222,9 +223,14 @@ async function executeLogin(args: FavoritesArgs, config: FavoritesConfig | undef
     let xhsOk = !wanted.includes('xiaohongshu')
     let dyOk = !wanted.includes('douyin')
     while (Date.now() < deadline && (!xhsOk || !dyOk)) {
-      for (const p of session.context.pages()) {
-        if (!xhsOk && p.url().includes('xiaohongshu.com')) xhsOk = await looksLoggedInXiaohongshu(p)
-        if (!dyOk && p.url().includes('douyin.com')) dyOk = await looksLoggedInDouyin(p)
+      if (!dyOk) dyOk = await isLoggedInDouyin(session.context)
+      if (!xhsOk) {
+        for (const p of session.context.pages()) {
+          if (p.url().includes('xiaohongshu.com')) {
+            xhsOk = await isLoggedInXiaohongshu(p)
+            break
+          }
+        }
       }
       if (xhsOk && dyOk) break
       await new Promise((resolve) => setTimeout(resolve, 2000))
