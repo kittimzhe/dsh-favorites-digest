@@ -63,6 +63,10 @@ dsh plugin --profile web add link:/绝对路径/dsh-favorites-digest
 
 设置 `OPENAI_API_KEY` 或 `DEEPSEEK_API_KEY` 后，`/favorites run` 会追加「AI 综述」。也可用 `OPENAI_BASE_URL` / `OPENAI_MODEL` 指向兼容接口。没有 key 时仍有关键词主题分组。
 
+## 开源项目识别
+
+`run`/`digest` 还会扫描标题与简介里的开源项目——显式 `github.com/<owner>/<repo>` 链接，以及 `open-code-review`、`Windows-MCP` 这类连字符/驼峰命名——并到 GitHub 搜索 API 核实，在 Markdown 里生成「开源项目」段：仓库名、Star 数、出自哪条收藏。匿名搜索有限流（10 次/分钟），因此最多核实 8 个候选、带间隔请求，403 时静默降级。配置 `identifyProjects: false` 可关闭；`digest` 重建时直接复用已存列表，不重复请求。
+
 ## 抓取方式
 
 1. 打开已登录的收藏页（小红书：我 → 收藏 → 笔记；抖音：`/user/self?showTab=favorite_collection`）。

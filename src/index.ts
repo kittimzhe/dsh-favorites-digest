@@ -17,6 +17,8 @@ export const inject = ['commands', 'sessionQuery']
 export type { FavoritesConfig, FavoritesArgs, FavoritesAction } from './command.ts'
 export { parseFavoritesArgs, USAGE, executeFavorites, parseStoredResults } from './command.ts'
 export { ingestDouyin, ingestXiaohongshu } from './ingest.ts'
+export { extractProjectCandidates, identifyProjects, parseStoredProjects, verifyOnGitHub } from './projects.ts'
+export type { IdentifiedProject, ProjectMention, ProjectsReport } from './projects.ts'
 export { classify, CATEGORIES } from './topics.ts'
 export { renderMarkdown, renderJson, writeArtifacts } from './export.ts'
 export { createFavoritesTool, FAVORITES_TOOL_DESCRIPTION } from './tool.ts'

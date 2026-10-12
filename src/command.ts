@@ -17,6 +17,7 @@ import { XHS_HOME } from './collectors/xiaohongshu.ts'
 import { findLatestJson, writeArtifacts } from './export.ts'
 import { isLoggedInDouyin, isLoggedInXiaohongshu } from './login-state.ts'
 import { emptyItem, type CollectionResult, type FavoriteItem, type Platform } from './models.ts'
+import { identifyProjects, parseStoredProjects, type IdentifiedProject } from './projects.ts'
 import { maybeSummarize, type SummarizeConfig } from './summarize.ts'
 
 export const USAGE =
@@ -44,6 +45,7 @@ export interface FavoritesConfig extends SummarizeConfig {
   readonly limit?: number
   readonly loginTimeoutMs?: number
   readonly exposeTool?: boolean
+  readonly identifyProjects?: boolean
   readonly collect?: CollectEngine
 }
 
@@ -253,10 +255,20 @@ async function executeDigestFromResults(
   dir: string,
   withLlm: boolean,
   config: FavoritesConfig | undefined,
+  storedProjects?: readonly IdentifiedProject[],
 ): Promise<CommandResult> {
   const digest = withLlm ? await maybeSummarize(results, config) : undefined
-  const written = await writeArtifacts(dir, results, digest)
-  return { kind: 'success', text: formatCollectText(results, [written.jsonPath, written.mdPath]) }
+  let projects = storedProjects
+  let note: string | undefined
+  if (projects === undefined && config?.identifyProjects !== false) {
+    const report = await identifyProjects(results)
+    projects = report.projects.length > 0 ? report.projects : undefined
+    note = report.note
+  }
+  const written = await writeArtifacts(dir, results, digest, undefined, projects)
+  const text = note === undefined ? formatCollectText(results, [written.jsonPath, written.mdPath])
+    : `${formatCollectText(results, [written.jsonPath, written.mdPath])}\n! ${note}`
+  return { kind: 'success', text }
 }
 
 export async function executeFavorites(
@@ -283,7 +295,7 @@ export async function executeFavorites(
     }
     const results = parseStoredResults(payload)
     if (typeof results === 'string') return { kind: 'error', text: results }
-    return executeDigestFromResults(results, dir, !parsed.noLlm, config)
+    return executeDigestFromResults(results, dir, !parsed.noLlm, config, parseStoredProjects(payload))
   }
 
   let results: CollectionResult[]

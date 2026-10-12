@@ -1,11 +1,13 @@
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { resultToDict, type CollectionResult } from './models.ts'
+import type { IdentifiedProject } from './projects.ts'
 import { classify } from './topics.ts'
 
 export interface ExportBundle {
   generated_at: string
   platforms: Array<Record<string, unknown>>
+  projects?: Array<Record<string, unknown>>
 }
 
 export function stamp(now = new Date()): string {
@@ -13,7 +15,12 @@ export function stamp(now = new Date()): string {
   return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
 }
 
-export function renderMarkdown(results: readonly CollectionResult[], digest?: string | null, now = new Date()): string {
+export function renderMarkdown(
+  results: readonly CollectionResult[],
+  digest?: string | null,
+  now = new Date(),
+  projects?: readonly IdentifiedProject[],
+): string {
   const items = results.flatMap((result) => result.items)
   const grouped = classify(items)
   const lines: string[] = [
@@ -39,6 +46,18 @@ export function renderMarkdown(results: readonly CollectionResult[], digest?: st
   if (digest !== undefined && digest !== null && digest.trim() !== '') {
     lines.push('## AI 综述', '', digest.trim(), '')
   }
+  if (projects !== undefined && projects.length > 0) {
+    lines.push('## 开源项目', '')
+    for (const project of projects) {
+      const desc = project.description !== '' ? ` — ${project.description}` : ''
+      lines.push(`- **[${project.repo}](${project.url})**（⭐${project.stars}）${desc}`)
+      for (const mention of project.mentionedIn) {
+        const name = mention.platform === 'xiaohongshu' ? '小红书' : '抖音'
+        lines.push(`  - 出自：${name}《${mention.title.slice(0, 40)}》`)
+      }
+    }
+    lines.push('')
+  }
   lines.push('## 完整清单')
   for (const result of results) {
     const name = result.platform === 'xiaohongshu' ? '小红书' : '抖音'
@@ -56,7 +75,11 @@ export function renderMarkdown(results: readonly CollectionResult[], digest?: st
   return `${lines.join('\n').replace(/\s+$/u, '')}\n`
 }
 
-export function renderJson(results: readonly CollectionResult[], now = new Date()): string {
+export function renderJson(
+  results: readonly CollectionResult[],
+  now = new Date(),
+  projects?: readonly IdentifiedProject[],
+): string {
   const offset = -now.getTimezoneOffset()
   const sign = offset >= 0 ? '+' : '-'
   const abs = Math.abs(offset)
@@ -66,6 +89,16 @@ export function renderJson(results: readonly CollectionResult[], now = new Date(
     generated_at: generatedAt,
     platforms: results.map(resultToDict),
   }
+  if (projects !== undefined && projects.length > 0) {
+    payload.projects = projects.map((project) => ({
+      name: project.name,
+      repo: project.repo,
+      stars: project.stars,
+      description: project.description,
+      url: project.url,
+      mentioned_in: project.mentionedIn.map((m) => ({ platform: m.platform, title: m.title })),
+    }))
+  }
   return `${JSON.stringify(payload, null, 2)}\n`
 }
 
@@ -74,13 +107,14 @@ export async function writeArtifacts(
   results: readonly CollectionResult[],
   digest?: string | null,
   now = new Date(),
+  projects?: readonly IdentifiedProject[],
 ): Promise<{ jsonPath: string; mdPath: string }> {
   await mkdir(dir, { recursive: true })
   const base = join(dir, `favorites-${stamp(now)}`)
   const jsonPath = `${base}.json`
   const mdPath = `${base}.md`
-  await writeFile(jsonPath, renderJson(results, now), 'utf8')
-  await writeFile(mdPath, renderMarkdown(results, digest, now), 'utf8')
+  await writeFile(jsonPath, renderJson(results, now, projects), 'utf8')
+  await writeFile(mdPath, renderMarkdown(results, digest, now, projects), 'utf8')
   return { jsonPath, mdPath }
 }
 

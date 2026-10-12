@@ -60,8 +60,10 @@ Off by default. Set `exposeTool: true` on the plugin row to register `favorites_
 ```
 
 ## Optional LLM digest
-
 If `OPENAI_API_KEY` or `DEEPSEEK_API_KEY` is set, `/favorites run` appends an AI 综述 section. Compatible OpenAI-style bases work via `OPENAI_BASE_URL` / `OPENAI_MODEL`. Topic grouping still works with no key.
+
+## Open-source project identification
+`run`/`digest` also scan titles and descriptions for open-source projects — explicit `github.com/<owner>/<repo>` links plus dashed/camelCase names like `open-code-review` or `Windows-MCP` — and verify them against the GitHub search API, so the Markdown gains a 开源项目 section with repo, star count and which favorite mentioned it. Anonymous GitHub search is rate-limited (10 req/min), so at most 8 candidates are checked with spacing and the step degrades silently on 403. Set `identifyProjects: false` to turn it off; `digest` re-renders the stored list without re-querying.
 
 ## How collection works
 
