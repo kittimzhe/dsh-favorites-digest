@@ -23,6 +23,18 @@ function fakeXhsPage(options: { url?: string; loginVisible?: boolean; avatar?: b
   } as never
 }
 
+/** Page whose probe result flips after the first call (render race). */
+function racingXhsPage(first: boolean, second: boolean) {
+  let calls = 0
+  return {
+    url: () => 'https://www.xiaohongshu.com/explore',
+    async evaluate(fn: () => unknown) {
+      calls += 1
+      return calls === 1 ? first : second
+    },
+  } as never
+}
+
 describe('strict login detection', () => {
   it('douyin: sessionid cookie means logged in', async () => {
     expect(await isLoggedInDouyin(fakeContext(['ttwid', 'sessionid']))).toBe(true)
@@ -40,6 +52,16 @@ describe('strict login detection', () => {
 
   it('xiaohongshu: avatar without 登录 button means logged in', async () => {
     expect(await isLoggedInXiaohongshu(fakeXhsPage({ loginVisible: false, avatar: true }))).toBe(true)
+  })
+
+  it('xiaohongshu: positive probe is re-confirmed — race where 登录 renders late rejects', async () => {
+    // First probe: feed avatars visible, 登录 button not yet hydrated → true.
+    // Second probe after settle: button rendered → false. The guard must win.
+    expect(await isLoggedInXiaohongshu(racingXhsPage(true, false), 10)).toBe(false)
+  })
+
+  it('xiaohongshu: stable positive probe survives the re-confirmation', async () => {
+    expect(await isLoggedInXiaohongshu(racingXhsPage(true, true), 10)).toBe(true)
   })
 
   it('xiaohongshu: neither marker means not logged in', async () => {

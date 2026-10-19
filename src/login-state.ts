@@ -33,14 +33,24 @@ export async function isLoggedInDouyin(context: BrowserContext): Promise<boolean
  * Xiaohongshu: cookie presence proves nothing (anonymous web_session is also
  * 38 chars), so probe the UI: a visible 登录 entry means logged out, an
  * avatar element plus no 登录 entry means logged in.
+ *
+ * Render race guard: on slow hydration the header 登录 button may not exist
+ * yet while feed avatars already do — a single probe then reads as logged in.
+ * A positive probe is therefore re-confirmed after a settle delay; the race
+ * window collapses because the button renders within that delay.
  */
-export async function isLoggedInXiaohongshu(page: Page): Promise<boolean> {
+export async function isLoggedInXiaohongshu(page: Page, settleMs = 800): Promise<boolean> {
   if (!page.url().includes('xiaohongshu.com')) return false
-  return page.evaluate(() => {
-    const loginVisible = [...document.querySelectorAll('button, a, div, span')].some(
-      (element) => (element.textContent ?? '').trim() === '登录' && (element as HTMLElement).offsetParent !== null,
-    )
-    if (loginVisible) return false
-    return document.querySelector('.user.image, img[class*="avatar" i], [class*="avatar" i]') !== null
-  })
+  const probe = (): Promise<boolean> =>
+    page.evaluate(() => {
+      const loginVisible = [...document.querySelectorAll('button, a, div, span')].some(
+        (element) => (element.textContent ?? '').trim() === '登录' && (element as HTMLElement).offsetParent !== null,
+      )
+      if (loginVisible) return false
+      return document.querySelector('.user.image, img[class*="avatar" i], [class*="avatar" i]') !== null
+    })
+  const first = await probe()
+  if (!first || settleMs <= 0) return first
+  await new Promise((resolve) => setTimeout(resolve, settleMs))
+  return probe()
 }
