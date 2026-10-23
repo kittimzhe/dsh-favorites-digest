@@ -4,6 +4,7 @@
 
 - **Open-source project identification.** `run`/`digest` now scan titles and descriptions for open-source projects (explicit `github.com/<owner>/<repo>` links plus dashed/camelCase names such as `open-code-review` / `Windows-MCP`), verify them against the GitHub search API, and render an 开源项目 section with repo, star count and provenance. Anonymous search is rate-limited, so at most 8 candidates are queried with spacing and the step degrades silently on 403; `identifyProjects: false` disables it and `digest` re-renders the stored list without re-querying.
 - **Xiaohongshu login probe render-race guard.** On slow hydration the header 登录 button may not exist while feed avatars already do, so a single probe read as logged in. A positive probe is now re-confirmed after a settle delay.
+- **Compliance section in both READMEs.** The plugin is positioned explicitly as a personal backup tool: own account/own data only, respect platform ToS (risk-control risk is the user's), no commercial use or redistribution, everything stays local.
 - Includes all 0.1.1 fixes below.
 
 ## 0.1.1

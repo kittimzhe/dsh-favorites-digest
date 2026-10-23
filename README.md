@@ -6,6 +6,15 @@
 
 A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) plugin that exports **your own** Douyin and Xiaohongshu web favorites into Markdown (topic groups + optional LLM digest). It reuses a logged-in Playwright / Chrome session. Do not use it on anyone else's account.
 
+## Compliance — read first
+
+This is a **personal backup tool**, not a scraper service. Keep it that way:
+
+- **Your own account, your own data.** Export only favorites from an account you logged into yourself (QR scan). Never point it at other people's accounts or data.
+- **Respect the platforms.** Automated access may violate Douyin / Xiaohongshu terms of service even for your own data. Risk control may throttle or ban your account — that risk is yours; the tool works from your own logged-in session and solves no captchas for you.
+- **No commercial use, no redistribution.** Exported content belongs to its original authors. Keep outputs for personal reference; do not resell, republish, or bulk-redistribute them.
+- **Nothing leaves your machine.** Collection, artifacts, and digests all run and stay locally.
+
 ## Install
 
 Requires Node.js 20 or 22 and a Harness profile that mounts the `commands` and `sessionQuery` services (the official `web` / `agent` profiles do).
