@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- **Compatibility with the DSH 0.3.0-rc train.** Peer ranges for `@deepseek-ai/dsh-commands` and `@deepseek-ai/dsh-tools` gain `>=0.3.0-rc.1`; `@deepseek-ai/cordis` relaxes from the exact `4.0.2` pin to `^4.0.2`, so the plugin loads on DSH 0.3.0-rc.x (which bundles cordis `~4.2.1`). No code changes: the commands/tools surfaces this plugin uses are unchanged, and `/favorites` already declares an `input` hint.
+
 ## 0.2.1
 
 - **Compatibility with the DSH 0.2.2-rc train.** Peer ranges for `@deepseek-ai/dsh-commands` and `@deepseek-ai/dsh-tools` widen from `^0.1.5-rc.3` to `^0.1.5-rc.3 || ^0.2.0 || >=0.2.2-rc.1`, so the plugin loads on every 0.2.2 release candidate through rc.5 (and future patch candidates). The explicit lower bound is required because semver prerelease-tuple rules ignore `0.2.x` ranges until a range states a prerelease bound. No code changes: the upstream rc.2→rc.5 releases add no command/tool surface changes — the same basis as the 1.11.1 / 0.8.2 / 0.4.2 compat releases of the sibling plugins.
